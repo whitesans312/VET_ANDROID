@@ -1,4 +1,4 @@
-package com.example.dogapp.adapter
+package com.example.dogapp.view.adapter
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
@@ -6,6 +6,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import com.example.dogapp.data.local.entity.CitaEntity
 import com.example.dogapp.databinding.ItemCitaBinding
+import com.example.dogapp.view.viewHolder.CitaViewHolder
 
 /**
  * HU 2.0 - Subtarea "RecyclerView + Adapter + ViewHolder" (Medina Hernan).

@@ -1,4 +1,4 @@
-package com.example.dogapp.view.editarcita
+package com.example.dogapp.view.fragments
 
 import android.os.Bundle
 import android.view.View
@@ -13,9 +13,8 @@ import com.example.dogapp.data.local.database.DatabaseProvider
 import com.example.dogapp.data.local.entity.CitaEntity
 import com.example.dogapp.data.remote.api.RetrofitClient
 import com.example.dogapp.data.remote.model.RazaMascota
-import com.example.dogapp.data.repository.CitaRepository
+import com.example.dogapp.repository.CitaRepository
 import com.example.dogapp.databinding.FragmentEditarCitaBinding
-import com.example.dogapp.view.detalle.DetalleCitaNavegacion
 import com.example.dogapp.viewmodel.EditarCitaViewModel
 
 class EditarCitaFragment : Fragment(R.layout.fragment_editar_cita) {

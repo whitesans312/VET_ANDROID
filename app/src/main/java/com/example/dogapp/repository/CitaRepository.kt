@@ -1,4 +1,4 @@
-package com.example.dogapp.data.repository
+package com.example.dogapp.repository
 
 import com.example.dogapp.data.local.dao.CitaDao
 import com.example.dogapp.data.local.entity.CitaEntity

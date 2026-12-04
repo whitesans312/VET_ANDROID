@@ -1,13 +1,15 @@
-package com.example.dogapp
+package com.example.dogapp.view
 
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.example.dogapp.R
 import com.example.dogapp.databinding.ActivityMainBinding
+import com.example.dogapp.view.fragments.DetalleCitaNavegacion
 
-class MainActivity : AppCompatActivity(), com.example.dogapp.view.detalle.DetalleCitaNavegacion {
+class MainActivity : AppCompatActivity(), DetalleCitaNavegacion {
 
     private lateinit var binding: ActivityMainBinding
 

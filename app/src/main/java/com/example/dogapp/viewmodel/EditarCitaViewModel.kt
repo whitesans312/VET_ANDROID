@@ -10,7 +10,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.dogapp.data.local.entity.CitaEntity
 import com.example.dogapp.data.remote.model.RazaMascota
-import com.example.dogapp.data.repository.CitaRepository
+import com.example.dogapp.repository.CitaRepository
 import kotlinx.coroutines.launch
 
 class EditarCitaViewModel(

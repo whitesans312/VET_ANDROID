@@ -10,7 +10,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/white"
-    tools:context=".view.home.HomeFragment">
+    tools:context=".view.fragments.HomeFragment">
 
     <!-- Header curvo: gris oscuro, esquina inf-izq curva, título + perro+DogApp -->
     <include

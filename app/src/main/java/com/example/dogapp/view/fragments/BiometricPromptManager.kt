@@ -1,4 +1,4 @@
-package com.example.dogapp.view.login
+package com.example.dogapp.view.fragments
 
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt

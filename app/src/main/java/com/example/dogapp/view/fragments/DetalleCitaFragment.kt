@@ -1,4 +1,4 @@
-package com.example.dogapp.view.detalle
+package com.example.dogapp.view.fragments
 
 import android.os.Bundle
 import android.view.View

@@ -1,4 +1,4 @@
-package com.example.dogapp.view.nuevacita
+package com.example.dogapp.view.fragments
 
 import android.os.Bundle
 import android.view.View
@@ -11,7 +11,7 @@ import androidx.navigation.fragment.findNavController
 import com.example.dogapp.R
 import com.example.dogapp.data.local.database.DatabaseProvider
 import com.example.dogapp.data.remote.api.RetrofitClient
-import com.example.dogapp.data.repository.CitaRepository
+import com.example.dogapp.repository.CitaRepository
 import com.example.dogapp.databinding.FragmentNuevaCitaBinding
 import com.example.dogapp.viewmodel.NuevaCitaViewModel
 
