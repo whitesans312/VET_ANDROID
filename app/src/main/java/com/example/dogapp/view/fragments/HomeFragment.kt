@@ -1,4 +1,4 @@
-package com.example.dogapp.view.home
+package com.example.dogapp.view.fragments
 
 import android.os.Bundle
 import android.view.View
@@ -7,7 +7,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.dogapp.R
-import com.example.dogapp.adapter.CitaAdapter
+import com.example.dogapp.view.adapter.CitaAdapter
 import com.example.dogapp.data.local.database.DatabaseProvider
 import com.example.dogapp.databinding.FragmentHomeBinding
 import com.example.dogapp.viewmodel.HomeViewModel
@@ -42,7 +42,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             // Respaldo para HomePreviewActivity
             val containerId = (requireView().parent as? android.view.View)?.id ?: return@CitaAdapter
             parentFragmentManager.beginTransaction()
-                .replace(containerId, com.example.dogapp.view.detalle.DetalleCitaFragment.newInstance(cita.id))
+                .replace(containerId, DetalleCitaFragment.newInstance(cita.id))
                 .addToBackStack(null)
                 .commit()
         }

@@ -6,9 +6,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.os.bundleOf
 import com.example.dogapp.data.local.database.DatabaseProvider
 import com.example.dogapp.data.local.entity.CitaEntity
-import com.example.dogapp.view.detalle.DetalleCitaNavegacion
-import com.example.dogapp.view.editarcita.EditarCitaFragment
-import com.example.dogapp.view.home.HomeFragment
+import com.example.dogapp.view.fragments.DetalleCitaNavegacion
+import com.example.dogapp.view.fragments.EditarCitaFragment
+import com.example.dogapp.view.fragments.HomeFragment
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

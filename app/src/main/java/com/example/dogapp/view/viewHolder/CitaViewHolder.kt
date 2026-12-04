@@ -1,4 +1,4 @@
-package com.example.dogapp.adapter
+package com.example.dogapp.view.viewHolder
 
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide

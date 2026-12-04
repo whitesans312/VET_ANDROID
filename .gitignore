@@ -8,6 +8,7 @@
 .externalNativeBuild
 .cxx
 local.properties
+memory.md
 
 # Copia accidental del proyecto (ZIP de GitHub)
 /VET_ANDROID-main/

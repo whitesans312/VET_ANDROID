@@ -1,4 +1,4 @@
-package com.example.dogapp.view.detalle
+package com.example.dogapp.view.fragments
 
 /**
  * Contrato de navegacion del detalle. Lo implementa la Activity anfitriona
