@@ -119,17 +119,20 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:hint="@string/editar_raza"
-                    app:endIconMode="dropdown_menu">
+                    android:hint="@string/editar_raza">
 
                     <com.google.android.material.textfield.MaterialAutoCompleteTextView
                         android:id="@+id/actvRaza"
+                        style="@style/Widget.Material3.TextInputEditText.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="none"
+                        android:completionThreshold="2"
+                        android:inputType="textCapWords"
                         android:singleLine="true" />
 
+
                 </com.google.android.material.textfield.TextInputLayout>
+
 
                 <!-- Propietario -->
                 <com.google.android.material.textfield.TextInputLayout
