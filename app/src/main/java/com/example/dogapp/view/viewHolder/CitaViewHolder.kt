@@ -3,26 +3,26 @@ package com.example.dogapp.view.viewHolder
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.example.dogapp.R
-import com.example.dogapp.data.local.entity.CitaEntity
 import com.example.dogapp.databinding.ItemCitaBinding
+import com.example.dogapp.model.Cita
 
 /**
- * HU 2.0 - Subtarea "RecyclerView + Adapter + ViewHolder" (Medina Hernan).
+ * HU 2.0 - Subtarea "RecyclerView + Adapter + ViewHolder" (Medina Hernán).
  *
  * Pinta una cita del Home: avatar circular con Glide, nombre de la mascota,
- * sintoma y numero de turno (el id autogenerado por Room).
- * Sin modelo de dominio todavia: se enlaza la entidad de Room directamente y la
- * logica de presentacion vive aqui, no en el layout.
+ * síntoma y número de turno (campo `turno` del documento de Firestore, el
+ * consecutivo #1, #2...). La logica de presentacion vive aqui, no en el
+ * layout.
  */
 class CitaViewHolder(
     private val binding: ItemCitaBinding,
-    private val alHacerClic: (CitaEntity) -> Unit
+    private val alHacerClic: (Cita) -> Unit
 ) : RecyclerView.ViewHolder(binding.root) {
 
-    fun pintar(cita: CitaEntity) {
+    fun pintar(cita: Cita) {
         binding.tvNombreMascota.text = cita.nombreMascota
         binding.tvSintoma.text = cita.sintoma
-        binding.tvTurno.text = binding.root.context.getString(R.string.home_turno, cita.id)
+        binding.tvTurno.text = binding.root.context.getString(R.string.home_turno, cita.turno)
 
         Glide.with(binding.root)
             .load(cita.imagenUrl)

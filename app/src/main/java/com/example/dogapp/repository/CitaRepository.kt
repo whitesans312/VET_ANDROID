@@ -6,6 +6,7 @@ import com.example.dogapp.data.remote.api.DogCeoApi
 import com.example.dogapp.data.remote.model.RazaMascota
 import com.example.dogapp.model.Cita
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -24,6 +25,71 @@ class CitaRepository @Inject constructor(
         dogCeoApi
     ) {
         this.citaDaoTemporal = citaDao
+    }
+
+    // =========================================================================
+    // HU 2.0 - LISTADO EN TIEMPO REAL DESDE CLOUD FIRESTORE (Medina Hernán)
+    // =========================================================================
+
+    /**
+     * Observa la colección `citas` ordenada por `turno` ascendente.
+     *
+     * Firestore reconstruye la lista en cada alta, edición o borrado del
+     * documento (también si el cambio viene de la consola de Firebase), así
+     * que el Home se refresca solo sin recargar. A cada documento se le
+     * inyecta su ID real (`document.id`) en [Cita.id].
+     */
+    fun observarTodas(): Flow<List<Cita>> = callbackFlow {
+        val listener = firestore.collection("citas")
+            .orderBy("turno", Query.Direction.ASCENDING)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    // Sin red/permisos se muestra el estado vacío, no se rompe la vista.
+                    trySend(emptyList())
+                    return@addSnapshotListener
+                }
+                val citas = snapshot?.documents.orEmpty().mapNotNull { documento ->
+                    documento.toObject(Cita::class.java)?.copy(id = documento.id)
+                }
+                trySend(citas)
+            }
+        awaitClose { listener.remove() }
+    }
+
+    /**
+     * Crea una cita en Firestore asignándole el turno consecutivo (#1, #2...).
+     *
+     * El contador vive en el documento `contadores/citas` (campo
+     * `ultimoTurno`) y se incrementa dentro de una transacción, así dos
+     * altas seguidas nunca repiten turno. Si el contador aún no existe (p.
+     * ej. citas sembradas desde la consola), se inicializa con el mayor
+     * turno ya presente en la colección.
+     *
+     * @return el ID del documento creado.
+     */
+    suspend fun crearCita(cita: Cita): String {
+        val contadorRef = firestore.collection("contadores").document("citas")
+        if (!contadorRef.get().await().exists()) {
+            val maximoTurno = firestore.collection("citas")
+                .orderBy("turno", Query.Direction.DESCENDING)
+                .limit(1)
+                .get()
+                .await()
+                .documents
+                .firstOrNull()
+                ?.getLong("turno") ?: 0L
+            contadorRef.set(mapOf("ultimoTurno" to maximoTurno)).await()
+        }
+
+        val citaRef = firestore.collection("citas").document()
+        firestore.runTransaction { transaccion ->
+            val ultimoTurno = transaccion.get(contadorRef).getLong("ultimoTurno") ?: 0L
+            val nuevoTurno = (ultimoTurno + 1).toInt()
+            transaccion.update(contadorRef, "ultimoTurno", nuevoTurno.toLong())
+            transaccion.set(citaRef, cita.copy(id = citaRef.id, turno = nuevoTurno))
+            null
+        }.await()
+        return citaRef.id
     }
 
     // =========================================================================

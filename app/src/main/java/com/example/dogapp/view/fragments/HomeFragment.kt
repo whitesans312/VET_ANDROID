@@ -7,12 +7,12 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.dogapp.R
-import com.example.dogapp.view.adapter.CitaAdapter
-import com.example.dogapp.data.local.database.DatabaseProvider
 import com.example.dogapp.databinding.FragmentHomeBinding
+import com.example.dogapp.view.adapter.CitaAdapter
 import com.example.dogapp.viewmodel.HomeViewModel
 import androidx.activity.OnBackPressedCallback
 import androidx.navigation.fragment.findNavController
+import dagger.hilt.android.AndroidEntryPoint
 
 /**
  * HU 2.0 - Home Administrador de Citas.
@@ -21,16 +21,16 @@ import androidx.navigation.fragment.findNavController
  * - Back button del teléfono → finishAffinity() (Criterio 1)
  * - FAB rosa → Nueva Cita (HU 3.0)
  * - Click item → Detalle Cita (HU 4.0)
- * - Lista desde Room via HomeViewModel + CitaAdapter
+ * - Lista en tiempo real desde Cloud Firestore via HomeViewModel (@HiltViewModel)
+ *   + CitaRepository.observarTodas() + CitaAdapter
  */
+@AndroidEntryPoint
 class HomeFragment : Fragment(R.layout.fragment_home) {
 
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
 
-    private val viewModel: HomeViewModel by viewModels {
-        HomeViewModel.fabrica(DatabaseProvider.getDatabase(requireContext()).citaDao())
-    }
+    private val viewModel: HomeViewModel by viewModels()
 
     private val adapter = CitaAdapter { cita ->
         val bundle = androidx.core.os.bundleOf("citaId" to cita.id)
@@ -42,7 +42,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             // Respaldo para HomePreviewActivity
             val containerId = (requireView().parent as? android.view.View)?.id ?: return@CitaAdapter
             parentFragmentManager.beginTransaction()
-                .replace(containerId, DetalleCitaFragment.newInstance(cita.id.toString()))
+                .replace(containerId, DetalleCitaFragment.newInstance(cita.id))
                 .addToBackStack(null)
                 .commit()
         }
