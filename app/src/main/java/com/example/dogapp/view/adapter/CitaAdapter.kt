@@ -4,19 +4,21 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
-import com.example.dogapp.data.local.entity.CitaEntity
 import com.example.dogapp.databinding.ItemCitaBinding
+import com.example.dogapp.model.Cita
 import com.example.dogapp.view.viewHolder.CitaViewHolder
 
 /**
- * HU 2.0 - Subtarea "RecyclerView + Adapter + ViewHolder" (Medina Hernan).
+ * HU 2.0 - Subtarea "RecyclerView + Adapter + ViewHolder" (Medina Hernán).
  *
- * ListAdapter con DiffUtil: cuando Room emite un cambio en la tabla de citas,
- * el Home se refresca solo (crear, editar o borrar) sin recargar la pantalla.
+ * ListAdapter con DiffUtil sobre el modelo [Cita] de Cloud Firestore: cuando
+ * Firestore emite una lista nueva (crear, editar o borrar una cita), el Home
+ * se refresca solo sin recargar la pantalla. La identidad de cada ítem es el
+ * ID del documento (`cita.id`), no la posición.
  */
 class CitaAdapter(
-    private val alHacerClic: (CitaEntity) -> Unit
-) : ListAdapter<CitaEntity, CitaViewHolder>(DIFF) {
+    private val alHacerClic: (Cita) -> Unit
+) : ListAdapter<Cita, CitaViewHolder>(DIFF) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): CitaViewHolder {
         val binding = ItemCitaBinding.inflate(
@@ -32,11 +34,11 @@ class CitaAdapter(
     }
 
     companion object {
-        private val DIFF = object : DiffUtil.ItemCallback<CitaEntity>() {
-            override fun areItemsTheSame(oldItem: CitaEntity, newItem: CitaEntity): Boolean =
+        private val DIFF = object : DiffUtil.ItemCallback<Cita>() {
+            override fun areItemsTheSame(oldItem: Cita, newItem: Cita): Boolean =
                 oldItem.id == newItem.id
 
-            override fun areContentsTheSame(oldItem: CitaEntity, newItem: CitaEntity): Boolean =
+            override fun areContentsTheSame(oldItem: Cita, newItem: Cita): Boolean =
                 oldItem == newItem
         }
     }

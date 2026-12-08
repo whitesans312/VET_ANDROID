@@ -3,10 +3,11 @@ package com.example.dogapp.viewmodel
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
-import com.example.dogapp.data.local.dao.FakeCitaDao
-import com.example.dogapp.data.local.entity.CitaEntity
+import com.example.dogapp.model.Cita
+import com.example.dogapp.repository.CitaRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -16,13 +17,17 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.mockito.Mockito.mock
+import org.mockito.kotlin.whenever
 
 /**
- * HU 2.0 - Respaldo del QA de la subtarea de Medina Hernan.
+ * HU 2.0 - Pruebas unitarias del [HomeViewModel] migrado a Cloud Firestore
+ * (Medina Hernán). JUnit 4 + Mockito, mismo patrón que LoginViewModelTest.
  *
- * Comprueba que el [HomeViewModel] entrega las citas que vienen del DAO y que el
- * LiveData se refresca cuando el DAO emite un cambio (crear, editar o borrar),
- * es decir el criterio "refresco automatico" sin emulador ni Room real.
+ * Se mockea [CitaRepository] y su `observarTodas()` devuelve un
+ * MutableStateFlow: sirve para comprobar que el LiveData entrega las citas,
+ * arranca vacío y se refresca solo cuando Firestore emite una lista nueva
+ * (crear, editar o borrar), sin emulador ni Firebase real.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
@@ -31,10 +36,15 @@ class HomeViewModelTest {
     val reglaDeHiloPrincipal = InstantTaskExecutorRule()
 
     private val despachadorDePrueba = UnconfinedTestDispatcher()
+    private lateinit var repositorio: CitaRepository
+    private lateinit var flujoCitas: MutableStateFlow<List<Cita>>
 
     @Before
     fun setUp() {
         Dispatchers.setMain(despachadorDePrueba)
+        flujoCitas = MutableStateFlow(emptyList())
+        repositorio = mock(CitaRepository::class.java)
+        whenever(repositorio.observarTodas()).thenReturn(flujoCitas)
     }
 
     @After
@@ -43,39 +53,39 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `entrega las citas que vienen del DAO`() = runTest {
-        val viewModel = HomeViewModel(
-            FakeCitaDao(
-                listOf(
-                    cita(id = 1, nombre = "Luna", sintoma = "Cojera"),
-                    cita(id = 2, nombre = "Rocky", sintoma = "Vacunacion")
-                )
-            )
+    fun `entrega las citas que emite el repositorio en orden de turno`() = runTest {
+        flujoCitas.value = listOf(
+            cita(id = "doc1", turno = 1, nombre = "Luna", sintoma = "Cojera"),
+            cita(id = "doc2", turno = 2, nombre = "Rocky", sintoma = "Vacunacion")
         )
+        val viewModel = HomeViewModel(repositorio)
 
         val sonda = viewModel.citas.sondar()
 
         assertEquals(listOf("Luna", "Rocky"), sonda.ultimo().map { it.nombreMascota })
+        assertEquals(listOf(1, 2), sonda.ultimo().map { it.turno })
+        assertEquals(listOf("doc1", "doc2"), sonda.ultimo().map { it.id })
     }
 
     @Test
     fun `arranca en lista vacia cuando no hay citas`() = runTest {
-        val viewModel = HomeViewModel(FakeCitaDao())
+        val viewModel = HomeViewModel(repositorio)
 
         val sonda = viewModel.citas.sondar()
 
-        assertEquals(emptyList<CitaEntity>(), sonda.ultimo())
+        assertEquals(emptyList<Cita>(), sonda.ultimo())
     }
 
     @Test
-    fun `se refresca solo cuando el DAO emite un cambio`() = runTest {
-        val dao = FakeCitaDao(listOf(cita(id = 1, nombre = "Luna", sintoma = "Cojera")))
-        val viewModel = HomeViewModel(dao)
+    fun `se refresca solo cuando Firestore emite una lista nueva`() = runTest {
+        flujoCitas.value = listOf(cita(id = "doc1", turno = 1, nombre = "Luna", sintoma = "Cojera"))
+        val viewModel = HomeViewModel(repositorio)
         val sonda = viewModel.citas.sondar()
 
         assertEquals(1, sonda.ultimo().size)
 
-        dao.insertar(cita(id = 0, nombre = "Rocky", sintoma = "Control"))
+        // Simula el alta de una cita en Firestore (HU 3.0 o consola de Firebase).
+        flujoCitas.value = flujoCitas.value + cita(id = "doc2", turno = 2, nombre = "Rocky", sintoma = "Control")
 
         assertEquals(2, sonda.ultimo().size)
         assertEquals(listOf("Luna", "Rocky"), sonda.ultimo().map { it.nombreMascota })
@@ -83,20 +93,23 @@ class HomeViewModelTest {
 
     @Test
     fun `refleja la edicion y el borrado de una cita`() = runTest {
-        val original = cita(id = 1, nombre = "Luna", sintoma = "Cojera")
-        val dao = FakeCitaDao(listOf(original))
-        val viewModel = HomeViewModel(dao)
+        val original = cita(id = "doc1", turno = 1, nombre = "Luna", sintoma = "Cojera")
+        flujoCitas.value = listOf(original)
+        val viewModel = HomeViewModel(repositorio)
         val sonda = viewModel.citas.sondar()
 
-        dao.actualizar(original.copy(sintoma = "Cojera leve"))
+        // Edición: mismo documento, síntoma distinto.
+        flujoCitas.value = listOf(original.copy(sintoma = "Cojera leve"))
         assertEquals("Cojera leve", sonda.ultimo().single().sintoma)
 
-        dao.eliminarPorId(1)
-        assertEquals(emptyList<CitaEntity>(), sonda.ultimo())
+        // Borrado: Firestore emite la lista sin ese documento.
+        flujoCitas.value = emptyList()
+        assertEquals(emptyList<Cita>(), sonda.ultimo())
     }
 
-    private fun cita(id: Long, nombre: String, sintoma: String = "Sintoma") = CitaEntity(
+    private fun cita(id: String, turno: Int, nombre: String, sintoma: String = "Sintoma") = Cita(
         id = id,
+        turno = turno,
         nombreMascota = nombre,
         raza = "Criollo",
         nombrePropietario = "Propietario",
