@@ -2,7 +2,8 @@ package com.example.dogapp.view.fragments
 
 import android.os.Bundle
 import android.view.View
-import androidx.core.view.isVisible
+import android.widget.Toast
+import androidx.core.widget.doOnTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -13,33 +14,55 @@ import com.example.dogapp.R
 import com.example.dogapp.databinding.FragmentLoginBinding
 import com.example.dogapp.viewmodel.LoginUiEvent
 import com.example.dogapp.viewmodel.LoginViewModel
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 
+@AndroidEntryPoint
 class LoginFragment : Fragment(R.layout.fragment_login) {
+
     private var _binding: FragmentLoginBinding? = null
     private val binding get() = checkNotNull(_binding)
     private val viewModel: LoginViewModel by viewModels()
-
-    private var biometricPromptManager: BiometricPromptManager? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentLoginBinding.bind(view)
 
-        biometricPromptManager = BiometricPromptManager(
-            fragment = this,
-            onAuthenticated = viewModel::onBiometricAuthenticated,
-            onUnavailable = viewModel::showStatusMessage,
-            onError = viewModel::showStatusMessage
-        )
+        setupInputListeners()
+        setupButtons()
+        observeViewModel()
+    }
 
-        binding.fingerprintButton.setOnClickListener {
-            viewModel.onFingerprintTapped()
+    private fun setupInputListeners() {
+        val checkInput = {
+            val email = binding.etEmail.text?.toString().orEmpty().trim()
+            val pass = binding.etPassword.text?.toString().orEmpty().trim()
+            viewModel.onInputChanged(email, pass)
         }
 
-        viewModel.statusMessage.observe(viewLifecycleOwner) { message ->
-            binding.tvBiometricMessage.text = message.orEmpty()
-            binding.tvBiometricMessage.isVisible = !message.isNullOrBlank()
+        binding.etEmail.doOnTextChanged { _, _, _, _ -> checkInput() }
+        binding.etPassword.doOnTextChanged { _, _, _, _ -> checkInput() }
+    }
+
+    private fun setupButtons() {
+        binding.btnLogin.setOnClickListener {
+            val email = binding.etEmail.text?.toString().orEmpty().trim()
+            val pass = binding.etPassword.text?.toString().orEmpty().trim()
+            viewModel.login(email, pass)
+        }
+
+        binding.tvRegister.setOnClickListener {
+            val email = binding.etEmail.text?.toString().orEmpty().trim()
+            val pass = binding.etPassword.text?.toString().orEmpty().trim()
+            viewModel.register(email, pass)
+        }
+    }
+
+    private fun observeViewModel() {
+        viewModel.isInputValid.observe(viewLifecycleOwner) { isValid ->
+            binding.btnLogin.isEnabled = isValid
+            binding.tvRegister.isEnabled = isValid
+            binding.tvRegister.alpha = if (isValid) 1.0f else 0.5f
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -51,7 +74,9 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
 
     private fun handleEvent(event: LoginUiEvent) {
         when (event) {
-            LoginUiEvent.RequestBiometricPrompt -> biometricPromptManager?.authenticate()
+            is LoginUiEvent.ShowToast -> {
+                Toast.makeText(requireContext(), event.message, Toast.LENGTH_SHORT).show()
+            }
             LoginUiEvent.NavigateToHome -> {
                 val navController = findNavController()
                 if (navController.currentDestination?.id == R.id.loginFragment) {
@@ -62,8 +87,6 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
     }
 
     override fun onDestroyView() {
-        binding.fingerprintAnimation.cancelAnimation()
-        biometricPromptManager = null
         _binding = null
         super.onDestroyView()
     }

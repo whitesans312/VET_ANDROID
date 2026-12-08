@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "858363476783",
+    "project_id": "vet-android-8b6a8",
+    "storage_bucket": "vet-android-8b6a8.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:858363476783:android:2b8360b3ad92db204a3fda",
+        "android_client_info": {
+          "package_name": "com.example.dogapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDcMhcE3_SlPXG0KCl4B6bBmzAU8_PJ1jU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

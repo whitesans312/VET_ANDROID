@@ -8,7 +8,9 @@ import androidx.core.view.WindowInsetsCompat
 import com.example.dogapp.R
 import com.example.dogapp.databinding.ActivityMainBinding
 import com.example.dogapp.view.fragments.DetalleCitaNavegacion
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class MainActivity : AppCompatActivity(), DetalleCitaNavegacion {
 
     private lateinit var binding: ActivityMainBinding

@@ -4,35 +4,63 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.dogapp.data.repository.AuthRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 sealed interface LoginUiEvent {
-    data object RequestBiometricPrompt : LoginUiEvent
     data object NavigateToHome : LoginUiEvent
+    data class ShowToast(val message: String) : LoginUiEvent
 }
 
-/** Mantiene el estado y los eventos del flujo de acceso fuera del Fragment. */
-class LoginViewModel : ViewModel() {
+@HiltViewModel
+class LoginViewModel @Inject constructor(
+    private val authRepository: AuthRepository
+) : ViewModel() {
+
     private val eventChannel = Channel<LoginUiEvent>(Channel.BUFFERED)
     val events = eventChannel.receiveAsFlow()
 
-    private val _statusMessage = MutableLiveData<String?>(null)
-    val statusMessage: LiveData<String?> = _statusMessage
+    private val _isInputValid = MutableLiveData(false)
+    val isInputValid: LiveData<Boolean> = _isInputValid
 
-    fun onFingerprintTapped() {
-        _statusMessage.value = null
-        emit(LoginUiEvent.RequestBiometricPrompt)
+    fun onInputChanged(email: String, pass: String) {
+        _isInputValid.value = email.isNotBlank() && pass.isNotBlank()
     }
 
-    fun onBiometricAuthenticated() {
-        _statusMessage.value = null
-        emit(LoginUiEvent.NavigateToHome)
+    fun login(email: String, pass: String) {
+        if (email.isBlank() || pass.isBlank()) {
+            emit(LoginUiEvent.ShowToast("Login incorrecto"))
+            return
+        }
+
+        viewModelScope.launch {
+            val result = authRepository.login(email, pass)
+            if (result.isSuccess) {
+                emit(LoginUiEvent.NavigateToHome)
+            } else {
+                emit(LoginUiEvent.ShowToast("Login incorrecto"))
+            }
+        }
     }
 
-    fun showStatusMessage(message: String) {
-        _statusMessage.value = message
+    fun register(email: String, pass: String) {
+        if (email.isBlank() || pass.isBlank()) {
+            emit(LoginUiEvent.ShowToast("Error en el registro"))
+            return
+        }
+
+        viewModelScope.launch {
+            val result = authRepository.register(email, pass)
+            if (result.isSuccess) {
+                emit(LoginUiEvent.NavigateToHome)
+            } else {
+                emit(LoginUiEvent.ShowToast("Error en el registro"))
+            }
+        }
     }
 
     private fun emit(event: LoginUiEvent) {
