@@ -11,32 +11,25 @@ import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import androidx.navigation.fragment.findNavController
 import com.bumptech.glide.Glide
 import com.example.dogapp.R
-import com.example.dogapp.data.local.database.DatabaseProvider
-import com.example.dogapp.data.local.entity.CitaEntity
 import com.example.dogapp.databinding.FragmentDetalleCitaBinding
+import com.example.dogapp.model.Cita
 import com.example.dogapp.viewmodel.DetalleViewModel
+import dagger.hilt.android.AndroidEntryPoint
 
-/**
- * HU 4.0 - Ventana Detalle de la Cita.
- *
- * Recibe solo el ID de la cita (argumento "citaId", el mismo nombre que usaria Safe Args),
- * lo consulta a traves del [DetalleViewModel] y pinta el detalle.
- *
- * - FAB izquierdo: elimina la cita de Room y vuelve al Home (sin dialogo de confirmacion).
- * - FAB derecho: abre HU 5.0 (Editar) con el mismo ID.
- */
+@AndroidEntryPoint
 class DetalleCitaFragment : Fragment(R.layout.fragment_detalle_cita) {
 
     private var _binding: FragmentDetalleCitaBinding? = null
     private val binding get() = _binding!!
 
-    private val citaId: Long by lazy { requireArguments().getLong(ARG_CITA_ID) }
-
-    private val viewModel: DetalleViewModel by viewModels {
-        DetalleViewModel.fabrica(DatabaseProvider.getDatabase(requireContext()).citaDao(), citaId)
+    private val citaId: String by lazy {
+        requireArguments().getString(ARG_CITA_ID).orEmpty()
     }
+
+    private val viewModel: DetalleViewModel by viewModels()
 
     private val navegacion: DetalleCitaNavegacion?
         get() = activity as? DetalleCitaNavegacion
@@ -48,12 +41,23 @@ class DetalleCitaFragment : Fragment(R.layout.fragment_detalle_cita) {
         ajustarBarrasDelSistema()
         configurarBotones()
         observarViewModel()
+
+        viewModel.cargarCita(citaId)
     }
 
     private fun configurarBotones() {
         binding.btnVolver.setOnClickListener { volverAlHome() }
         binding.fabEliminar.setOnClickListener { viewModel.eliminar() }
-        binding.fabEditar.setOnClickListener { navegacion?.irAEditarCita(citaId) }
+        binding.fabEditar.setOnClickListener {
+            if (navegacion != null) {
+                navegacion?.irAEditarCita(citaId)
+            } else {
+                findNavController().navigate(
+                    R.id.action_detalleCitaFragment_to_editarCitaFragment,
+                    bundleOf(ARG_CITA_ID to citaId)
+                )
+            }
+        }
     }
 
     private fun observarViewModel() {
@@ -71,9 +75,9 @@ class DetalleCitaFragment : Fragment(R.layout.fragment_detalle_cita) {
         }
     }
 
-    private fun pintar(cita: CitaEntity) {
+    private fun pintar(cita: Cita) {
         binding.tvTituloToolbar.text = cita.nombreMascota
-        binding.tvTurno.text = getString(R.string.home_turno, cita.id)
+        binding.tvTurno.text = getString(R.string.home_turno, cita.turno)
         binding.tvRaza.text = cita.raza
         binding.tvSintoma.text = cita.sintoma
         binding.tvPropietario.text = cita.nombrePropietario
@@ -88,10 +92,13 @@ class DetalleCitaFragment : Fragment(R.layout.fragment_detalle_cita) {
     }
 
     private fun volverAlHome() {
-        navegacion?.volverAlHome() ?: parentFragmentManager.popBackStack()
+        if (navegacion != null) {
+            navegacion?.volverAlHome()
+        } else {
+            findNavController().popBackStack(R.id.homeFragment, false)
+        }
     }
 
-    /** Con edge-to-edge la toolbar y los FAB quedarian bajo las barras del sistema. */
     private fun ajustarBarrasDelSistema() {
         val paddingSuperiorBase = binding.toolbarDetalle.paddingTop
         val margenInferiorBase = (binding.fabEliminar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin
@@ -116,7 +123,7 @@ class DetalleCitaFragment : Fragment(R.layout.fragment_detalle_cita) {
     companion object {
         const val ARG_CITA_ID = "citaId"
 
-        fun newInstance(citaId: Long) = DetalleCitaFragment().apply {
+        fun newInstance(citaId: String) = DetalleCitaFragment().apply {
             arguments = bundleOf(ARG_CITA_ID to citaId)
         }
     }

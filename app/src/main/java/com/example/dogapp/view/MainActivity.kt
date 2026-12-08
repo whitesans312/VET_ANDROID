@@ -32,7 +32,7 @@ class MainActivity : AppCompatActivity(), DetalleCitaNavegacion {
         navHost?.navController?.popBackStack(R.id.homeFragment, false)
     }
 
-    override fun irAEditarCita(citaId: Long) {
+    override fun irAEditarCita(citaId: String) {
         val navHost = supportFragmentManager.findFragmentById(R.id.nav_host_fragment)
                 as? androidx.navigation.fragment.NavHostFragment
         val bundle = androidx.core.os.bundleOf("citaId" to citaId)
