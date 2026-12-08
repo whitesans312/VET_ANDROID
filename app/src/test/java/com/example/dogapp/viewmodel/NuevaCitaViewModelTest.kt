@@ -17,10 +17,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.verify
-import org.mockito.Mockito.`when`
+import org.mockito.kotlin.any
+import org.mockito.kotlin.whenever
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NuevaCitaViewModelTest {
@@ -43,10 +43,10 @@ class NuevaCitaViewModelTest {
         Dispatchers.setMain(testDispatcher)
         repository = mock(CitaRepository::class.java)
 
-        `when`(repository.obtenerRazas()).thenReturn(listaRazasPrueba)
+        whenever(repository.obtenerRazas()).thenReturn(listaRazasPrueba)
 
         viewModel = NuevaCitaViewModel(repository)
-        advanceUntilIdle()
+        testDispatcher.scheduler.advanceUntilIdle()
     }
 
     @After
@@ -68,11 +68,11 @@ class NuevaCitaViewModelTest {
 
     @Test
     fun `guardarCita exitosamente consulta imagen y llama a crearCita en repository`() = runTest {
-        `when`(repository.obtenerImagenRaza("beagle")).thenReturn("https://dog.ceo/api/img.jpg")
-        `when`(repository.crearCita(any())).thenReturn("doc_id_123")
+        whenever(repository.obtenerImagenRaza("beagle")).thenReturn("https://dog.ceo/api/img.jpg")
+        whenever(repository.crearCita(any())).thenReturn("doc_id_123")
 
         viewModel.guardarCita("Firulais", "Beagle", "Juan", "3001234567", "Tiene pulgas")
-        advanceUntilIdle()
+        testDispatcher.scheduler.advanceUntilIdle()
 
         verify(repository).crearCita(any())
         assertTrue(viewModel.guardadoExitoso.value == true)
