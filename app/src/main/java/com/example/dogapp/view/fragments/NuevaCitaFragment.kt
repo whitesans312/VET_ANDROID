@@ -14,26 +14,19 @@ import com.example.dogapp.data.remote.api.RetrofitClient
 import com.example.dogapp.repository.CitaRepository
 import com.example.dogapp.databinding.FragmentNuevaCitaBinding
 import com.example.dogapp.viewmodel.NuevaCitaViewModel
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class NuevaCitaFragment : Fragment(R.layout.fragment_nueva_cita) {
 
     private var _binding: FragmentNuevaCitaBinding? = null
     private val binding get() = _binding!!
 
-    // Inicializamos el repositorio con la BD y la API
-    private val repository: CitaRepository by lazy {
-        CitaRepository(
-            DatabaseProvider.getDatabase(requireContext()).citaDao(),
-            RetrofitClient.dogCeoApi
-        )
-    }
 
-    // ViewModel con la fábrica
-    private val viewModel: NuevaCitaViewModel by viewModels {
-        NuevaCitaViewModel.fabrica(repository)
-    }
+    // ViewModel
+    private val viewModel: NuevaCitaViewModel by viewModels()
 
-    // Lista de síntomas quemada en código (Criterio #6)
+    // Lista de síntomas quemada en código
     private val sintomasLista = listOf(
         "Síntomas", // Opción por defecto
         "Solo duerme",
@@ -69,6 +62,8 @@ class NuevaCitaFragment : Fragment(R.layout.fragment_nueva_cita) {
             if (sintomaSeleccionado.isEmpty() || sintomaSeleccionado == "Síntomas") {
                 Toast.makeText(requireContext(), "Selecciona un síntoma", Toast.LENGTH_SHORT).show()
             } else {
+                //  Desactivar el botón inmediatamente para prevenir doble clic
+                binding.btnGuardarCita.isEnabled = false
                 // Guardar la cita
                 val nombre = binding.etNombreMascota.text.toString()
                 val raza = binding.autoCompleteRaza.text.toString()
@@ -143,6 +138,7 @@ class NuevaCitaFragment : Fragment(R.layout.fragment_nueva_cita) {
         viewModel.error.observe(viewLifecycleOwner) { mensajeError ->
             mensajeError?.let {
                 Toast.makeText(requireContext(), it, Toast.LENGTH_SHORT).show()
+                validarFormulario() // Reactivar el botón si hubo un error
             }
         }
     }

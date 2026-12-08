@@ -91,7 +91,8 @@
                         android:layout_height="wrap_content"
                         android:inputType="textCapWords"
                         android:maxLength="15"
-                        android:maxLines="1" />
+                        android:maxLines="1"
+                        android:textColor="#1C1B1F"/>
 
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -102,13 +103,14 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:hint="Raza">
+                    android:hint="  Raza">
 
                     <com.google.android.material.textfield.MaterialAutoCompleteTextView
                         android:id="@+id/autoCompleteRaza"
                         android:layout_width="match_parent"
-                        android:layout_height="43dp"
-                        android:singleLine="true" />
+                        android:layout_height="50dp"
+                        android:singleLine="true"
+                        android:textColor="#1C1B1F"/>
 
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -127,7 +129,8 @@
                         android:layout_height="wrap_content"
                         android:inputType="textCapWords"
                         android:maxLength="30"
-                        android:maxLines="1" />
+                        android:maxLines="1"
+                        android:textColor="#1C1B1F"/>
 
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -147,7 +150,8 @@
                         android:digits="0123456789"
                         android:inputType="phone"
                         android:maxLength="10"
-                        android:maxLines="1" />
+                        android:maxLines="1"
+                        android:textColor="#1C1B1F"/>
 
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -165,7 +169,8 @@
                         android:id="@+id/autoCompleteSintomas"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="none" />
+                        android:inputType="none"
+                        android:textColor="#1C1B1F"/>
 
                 </com.google.android.material.textfield.TextInputLayout>
 

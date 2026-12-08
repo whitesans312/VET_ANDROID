@@ -12,9 +12,13 @@ import com.example.dogapp.data.remote.model.RazaMascota
 import com.example.dogapp.repository.CitaRepository
 import kotlinx.coroutines.launch
 import com.example.dogapp.data.local.entity.CitaEntity
+import com.example.dogapp.model.Cita
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlin.math.sin
+import javax.inject.Inject
 
-class NuevaCitaViewModel (
+@HiltViewModel
+class NuevaCitaViewModel @Inject constructor(
     private val repository: CitaRepository
 ): ViewModel(){
     // Lista completa de razas obtenidas de Retrofit
@@ -67,7 +71,7 @@ class NuevaCitaViewModel (
         return listaTodasLasRazas.find { it.nombre.equals(nombre, ignoreCase = true) }
 
     }
-    // Inserta la cita en la base de datos (Room)
+    // Inserta la cita en la base de datos (firebase)
     fun guardarCita(nombreMascota: String, raza: String, propietario: String, telefono: String, sintoma: String) {
         viewModelScope.launch {
             try {
@@ -78,7 +82,7 @@ class NuevaCitaViewModel (
                     urlImagen = repository.obtenerImagenRaza(razaObj.rutaApi)
                 }
 
-                val nuevaCita = CitaEntity(
+                val nuevaCita = Cita(
                     nombreMascota = nombreMascota,
                     raza = raza,
                     nombrePropietario = propietario,
@@ -86,8 +90,8 @@ class NuevaCitaViewModel (
                     sintoma = sintoma,
                     imagenUrl = urlImagen
                 )
-                // Guardar en la BD local mediante el DAO
-                repository.insertarCita(nuevaCita)
+                // Guardar en Cloud Firestore (asigna turno consecutivo automáticamente)
+                repository.crearCita(nuevaCita)
 
                 _guardadoExitoso.value = true
             } catch (e: Exception) {
@@ -96,10 +100,4 @@ class NuevaCitaViewModel (
 
         }
     }
-    companion object {
-        fun fabrica(repository: CitaRepository): ViewModelProvider.Factory = viewModelFactory {
-            initializer { NuevaCitaViewModel(repository) }
-
-        }
     }
-}
