@@ -29,17 +29,35 @@
     <fragment
         android:id="@+id/homeFragment"
         android:name="com.example.dogapp.view.fragments.HomeFragment"
-        android:label="@string/home_title" />
+        android:label="@string/home_title">
+        <action
+            android:id="@+id/action_homeFragment_to_detalleCitaFragment"
+            app:destination="@id/detalleCitaFragment" />
+        <action
+            android:id="@+id/action_homeFragment_to_nuevaCitaFragment"
+            app:destination="@id/nuevaCitaFragment" />
+    </fragment>
 
     <fragment
         android:id="@+id/detalleCitaFragment"
         android:name="com.example.dogapp.view.fragments.DetalleCitaFragment"
-        android:label="Detalle Cita" />
+        android:label="Detalle Cita">
+        <argument
+            android:name="citaId"
+            app:argType="string" />
+        <action
+            android:id="@+id/action_detalleCitaFragment_to_editarCitaFragment"
+            app:destination="@id/editarCitaFragment" />
+    </fragment>
 
     <fragment
         android:id="@+id/editarCitaFragment"
         android:name="com.example.dogapp.view.fragments.EditarCitaFragment"
-        android:label="Editar Cita" />
+        android:label="Editar Cita">
+        <argument
+            android:name="citaId"
+            app:argType="string" />
+    </fragment>
 
     <fragment
         android:id="@+id/nuevaCitaFragment"

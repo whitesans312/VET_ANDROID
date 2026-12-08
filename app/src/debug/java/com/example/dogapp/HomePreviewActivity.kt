@@ -39,7 +39,7 @@ class HomePreviewActivity : AppCompatActivity(), DetalleCitaNavegacion {
         supportFragmentManager.popBackStack()
     }
 
-    override fun irAEditarCita(citaId: Long) {
+    override fun irAEditarCita(citaId: String) {
         val fragmentoEditar = EditarCitaFragment().apply {
             arguments = bundleOf("citaId" to citaId)
         }

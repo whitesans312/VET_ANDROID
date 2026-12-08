@@ -42,7 +42,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             // Respaldo para HomePreviewActivity
             val containerId = (requireView().parent as? android.view.View)?.id ?: return@CitaAdapter
             parentFragmentManager.beginTransaction()
-                .replace(containerId, DetalleCitaFragment.newInstance(cita.id))
+                .replace(containerId, DetalleCitaFragment.newInstance(cita.id.toString()))
                 .addToBackStack(null)
                 .commit()
         }
