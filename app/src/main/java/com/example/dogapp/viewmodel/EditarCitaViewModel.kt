@@ -3,23 +3,30 @@ package com.example.dogapp.viewmodel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.asLiveData
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.example.dogapp.data.local.entity.CitaEntity
 import com.example.dogapp.data.remote.model.RazaMascota
+import com.example.dogapp.model.Cita
 import com.example.dogapp.repository.CitaRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class EditarCitaViewModel(
-    private val repository: CitaRepository,
-    citaId: Long
+@OptIn(ExperimentalCoroutinesApi::class)
+@HiltViewModel
+class EditarCitaViewModel @Inject constructor(
+    private val repository: CitaRepository
 ) : ViewModel() {
 
-    val cita: LiveData<CitaEntity?> =
-        repository.observarCita(citaId).asLiveData()
+    private val _citaId = MutableStateFlow<String?>(null)
+
+    val cita: LiveData<Cita?> = _citaId.flatMapLatest { id ->
+        if (id.isNullOrBlank()) flowOf(null) else repository.obtenerCitaPorId(id)
+    }.asLiveData()
 
     private val _razas = MutableLiveData<List<RazaMascota>>()
     val razas: LiveData<List<RazaMascota>> = _razas
@@ -37,6 +44,10 @@ class EditarCitaViewModel(
         cargarRazas()
     }
 
+    fun cargarCita(citaId: String) {
+        _citaId.value = citaId
+    }
+
     private fun cargarRazas() {
         viewModelScope.launch {
             try {
@@ -50,25 +61,18 @@ class EditarCitaViewModel(
     fun buscarImagenRaza(raza: RazaMascota) {
         viewModelScope.launch {
             try {
-                _imagenUrl.value =
-                    repository.obtenerImagenRaza(raza.rutaApi)
+                _imagenUrl.value = repository.obtenerImagenRaza(raza.rutaApi)
             } catch (e: Exception) {
                 _error.value = "No fue posible cargar la imagen de la raza"
             }
         }
     }
 
-    fun actualizarCita(cita: CitaEntity) {
+    fun actualizarCita(cita: Cita) {
         viewModelScope.launch {
             try {
-                val filasActualizadas =
-                    repository.actualizarCita(cita)
-
-                _guardado.value = filasActualizadas > 0
-
-                if (filasActualizadas == 0) {
-                    _error.value = "No se encontró la cita para actualizar"
-                }
+                repository.actualizarCita(cita)
+                _guardado.value = true
             } catch (e: Exception) {
                 _guardado.value = false
                 _error.value = "Ocurrió un error al actualizar la cita"
@@ -79,21 +83,5 @@ class EditarCitaViewModel(
     fun limpiarResultado() {
         _guardado.value = null
         _error.value = null
-    }
-
-    companion object {
-
-        fun fabrica(
-            repository: CitaRepository,
-            citaId: Long
-        ): ViewModelProvider.Factory = viewModelFactory {
-
-            initializer {
-                EditarCitaViewModel(
-                    repository,
-                    citaId
-                )
-            }
-        }
     }
 }

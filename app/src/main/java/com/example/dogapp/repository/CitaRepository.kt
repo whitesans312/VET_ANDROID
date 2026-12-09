@@ -117,6 +117,13 @@ class CitaRepository @Inject constructor(
             .await()
     }
 
+    suspend fun actualizarCita(cita: Cita) {
+        firestore.collection("citas")
+            .document(cita.id)
+            .set(cita)
+            .await()
+    }
+
     // =========================================================================
     // MÉTODOS DE RETROFIT (Dog CEO API)
     // =========================================================================

@@ -9,35 +9,25 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import com.bumptech.glide.Glide
 import com.example.dogapp.R
-import com.example.dogapp.data.local.database.DatabaseProvider
-import com.example.dogapp.data.local.entity.CitaEntity
-import com.example.dogapp.data.remote.api.RetrofitClient
 import com.example.dogapp.data.remote.model.RazaMascota
-import com.example.dogapp.repository.CitaRepository
 import com.example.dogapp.databinding.FragmentEditarCitaBinding
+import com.example.dogapp.model.Cita
 import com.example.dogapp.viewmodel.EditarCitaViewModel
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class EditarCitaFragment : Fragment(R.layout.fragment_editar_cita) {
 
     private var _binding: FragmentEditarCitaBinding? = null
     private val binding get() = _binding!!
 
-    private val citaId: Long by lazy {
-        requireArguments().getLong(ARG_CITA_ID)
+    private val citaId: String by lazy {
+        requireArguments().getString(ARG_CITA_ID).orEmpty()
     }
 
-    private val repository: CitaRepository by lazy {
-        CitaRepository(
-            DatabaseProvider.getDatabase(requireContext()).citaDao(),
-            RetrofitClient.dogCeoApi
-        )
-    }
+    private val viewModel: EditarCitaViewModel by viewModels()
 
-    private val viewModel: EditarCitaViewModel by viewModels {
-        EditarCitaViewModel.fabrica(repository, citaId)
-    }
-
-    private var citaOriginal: CitaEntity? = null
+    private var citaOriginal: Cita? = null
     private var razasDisponibles: List<RazaMascota> = emptyList()
     private var razaSeleccionada: RazaMascota? = null
     private var imagenActual: String? = null
@@ -54,6 +44,8 @@ class EditarCitaFragment : Fragment(R.layout.fragment_editar_cita) {
         configurarInterfaz()
         configurarEventos()
         observarViewModel()
+
+        viewModel.cargarCita(citaId)
     }
 
     private fun configurarInterfaz() {
@@ -62,11 +54,9 @@ class EditarCitaFragment : Fragment(R.layout.fragment_editar_cita) {
         actualizarEstadoBoton(false)
     }
 
-
     private fun configurarEventos() {
-
         binding.btnVolverEditar.setOnClickListener {
-            parentFragmentManager.popBackStack()
+            volverAlHome()
         }
 
         binding.etNombreMascota.doAfterTextChanged {
@@ -117,17 +107,8 @@ class EditarCitaFragment : Fragment(R.layout.fragment_editar_cita) {
     }
 
     private fun observarViewModel() {
-
         viewModel.cita.observe(viewLifecycleOwner) { cita ->
-
             if (cita == null) {
-                Toast.makeText(
-                    requireContext(),
-                    "No se encontró la cita",
-                    Toast.LENGTH_SHORT
-                ).show()
-
-                volverAlHome()
                 return@observe
             }
 
@@ -140,9 +121,7 @@ class EditarCitaFragment : Fragment(R.layout.fragment_editar_cita) {
         }
 
         viewModel.razas.observe(viewLifecycleOwner) { razas ->
-
             razasDisponibles = razas
-
             val nombres = razas.map { it.nombre }
 
             val adaptador = ArrayAdapter(
@@ -156,7 +135,6 @@ class EditarCitaFragment : Fragment(R.layout.fragment_editar_cita) {
             val razaActual = citaOriginal?.raza
 
             if (razaActual != null) {
-
                 razaSeleccionada = razas.firstOrNull {
                     it.nombre.equals(razaActual, ignoreCase = true)
                 }
@@ -173,9 +151,7 @@ class EditarCitaFragment : Fragment(R.layout.fragment_editar_cita) {
         }
 
         viewModel.imagenUrl.observe(viewLifecycleOwner) { url ->
-
             if (!url.isNullOrBlank()) {
-
                 imagenActual = url
 
                 Glide.with(this)
@@ -188,9 +164,7 @@ class EditarCitaFragment : Fragment(R.layout.fragment_editar_cita) {
         }
 
         viewModel.guardado.observe(viewLifecycleOwner) { resultado ->
-
             if (resultado == true) {
-
                 Toast.makeText(
                     requireContext(),
                     R.string.editar_exito,
@@ -202,9 +176,7 @@ class EditarCitaFragment : Fragment(R.layout.fragment_editar_cita) {
         }
 
         viewModel.error.observe(viewLifecycleOwner) { mensaje ->
-
             if (!mensaje.isNullOrBlank()) {
-
                 Toast.makeText(
                     requireContext(),
                     mensaje,
@@ -214,8 +186,7 @@ class EditarCitaFragment : Fragment(R.layout.fragment_editar_cita) {
         }
     }
 
-    private fun precargarDatos(cita: CitaEntity) {
-
+    private fun precargarDatos(cita: Cita) {
         binding.etNombreMascota.setText(cita.nombreMascota)
         binding.etPropietario.setText(cita.nombrePropietario)
         binding.etTelefono.setText(cita.telefono)
@@ -224,8 +195,7 @@ class EditarCitaFragment : Fragment(R.layout.fragment_editar_cita) {
 
         imagenActual = cita.imagenUrl
 
-        if (!cita.imagenUrl.isNullOrBlank()) {
-
+        if (cita.imagenUrl.isNotBlank()) {
             Glide.with(this)
                 .load(cita.imagenUrl)
                 .placeholder(R.drawable.ic_dog_head)
@@ -272,53 +242,32 @@ class EditarCitaFragment : Fragment(R.layout.fragment_editar_cita) {
         actualizarEstadoBoton(camposDiligenciados && hayCambios)
     }
 
-
     private fun guardarCambios() {
-
         val cita = citaOriginal ?: return
 
-        val nombre = binding.etNombreMascota.text
-            ?.toString()
-            ?.trim()
-            .orEmpty()
-
-        val propietario = binding.etPropietario.text
-            ?.toString()
-            ?.trim()
-            .orEmpty()
-
-        val telefono = binding.etTelefono.text
-            ?.toString()
-            ?.trim()
-            .orEmpty()
-
+        val nombre = binding.etNombreMascota.text?.toString()?.trim().orEmpty()
+        val propietario = binding.etPropietario.text?.toString()?.trim().orEmpty()
+        val telefono = binding.etTelefono.text?.toString()?.trim().orEmpty()
         val razaNombre = razaSeleccionada?.nombre
             ?: binding.actvRaza.text?.toString()?.trim().orEmpty()
 
         if (nombre.isBlank()) {
-            binding.tilNombreMascota.error =
-                getString(R.string.editar_error_nombre)
+            binding.tilNombreMascota.error = getString(R.string.editar_error_nombre)
             return
         }
 
         if (razaNombre.isBlank()) {
-            binding.tilRaza.error =
-                getString(R.string.editar_error_raza)
+            binding.tilRaza.error = getString(R.string.editar_error_raza)
             return
         }
 
         if (propietario.isBlank()) {
-            binding.tilPropietario.error =
-                getString(R.string.editar_error_propietario)
+            binding.tilPropietario.error = getString(R.string.editar_error_propietario)
             return
         }
 
-        if (telefono.isBlank() ||
-            telefono.length > 10 ||
-            !telefono.all { it.isDigit() }
-        ) {
-            binding.tilTelefono.error =
-                getString(R.string.editar_error_telefono)
+        if (telefono.isBlank() || telefono.length > 10 || !telefono.all { it.isDigit() }) {
+            binding.tilTelefono.error = getString(R.string.editar_error_telefono)
             return
         }
 
@@ -335,7 +284,6 @@ class EditarCitaFragment : Fragment(R.layout.fragment_editar_cita) {
         viewModel.actualizarCita(citaActualizada)
     }
 
-
     private fun volverAlHome() {
         navegacion?.volverAlHome()
             ?: parentFragmentManager.popBackStack()
@@ -347,13 +295,12 @@ class EditarCitaFragment : Fragment(R.layout.fragment_editar_cita) {
     }
 
     companion object {
-
         const val ARG_CITA_ID = "citaId"
 
-        fun newInstance(citaId: Long) =
+        fun newInstance(citaId: String) =
             EditarCitaFragment().apply {
                 arguments = Bundle().apply {
-                    putLong(ARG_CITA_ID, citaId)
+                    putString(ARG_CITA_ID, citaId)
                 }
             }
     }
