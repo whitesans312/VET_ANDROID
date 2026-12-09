@@ -27,12 +27,22 @@ class LoginViewModel @Inject constructor(
     private val _isInputValid = MutableLiveData(false)
     val isInputValid: LiveData<Boolean> = _isInputValid
 
+    private val _isEmailPatternValid = MutableLiveData(true)
+    val isEmailPatternValid: LiveData<Boolean> = _isEmailPatternValid
+
     fun onInputChanged(email: String, pass: String) {
-        _isInputValid.value = email.isNotBlank() && pass.isNotBlank()
+        val emailValid = isEmailValidFormat(email)
+        _isEmailPatternValid.value = email.isEmpty() || emailValid
+        _isInputValid.value = email.isNotBlank() && pass.isNotBlank() && emailValid
+    }
+
+    private fun isEmailValidFormat(email: String): Boolean {
+        val emailRegex = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$".toRegex()
+        return emailRegex.matches(email)
     }
 
     fun login(email: String, pass: String) {
-        if (email.isBlank() || pass.isBlank()) {
+        if (email.isBlank() || pass.isBlank() || !isEmailValidFormat(email)) {
             emit(LoginUiEvent.ShowToast("Login incorrecto"))
             return
         }
@@ -48,7 +58,7 @@ class LoginViewModel @Inject constructor(
     }
 
     fun register(email: String, pass: String) {
-        if (email.isBlank() || pass.isBlank()) {
+        if (email.isBlank() || pass.isBlank() || !isEmailValidFormat(email)) {
             emit(LoginUiEvent.ShowToast("Error en el registro"))
             return
         }
