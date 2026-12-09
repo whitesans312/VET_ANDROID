@@ -1,6 +1,9 @@
 <resources>
     <string name="app_name">dogApp</string>
     <string name="login_title">DogApp</string>
+    <string name="login_email_hint">Email</string>
+    <string name="login_password_hint">Password</string>
+    <string name="login_register">Regístrate</string>
     <string name="login_fingerprint_hint">Toca la huella para ingresar</string>
     <string name="login_biometric_title">Autenticación con Biometría</string>
     <string name="login_biometric_subtitle">Ingrese su huella digital</string>

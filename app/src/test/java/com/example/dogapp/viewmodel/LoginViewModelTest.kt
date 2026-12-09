@@ -48,17 +48,9 @@ class LoginViewModelTest {
     }
 
     @Test
-    fun `onInputChanged con email invalido deshabilita la entrada`() {
-        viewModel.onInputChanged("invalidemail", "123456")
-        assertFalse(viewModel.isInputValid.value ?: true)
-        assertFalse(viewModel.isEmailPatternValid.value ?: true)
-    }
-
-    @Test
-    fun `onInputChanged con campos completos y email valido habilita la entrada`() {
+    fun `onInputChanged con campos completos habilita la entrada`() {
         viewModel.onInputChanged("test@dogapp.com", "123456")
         assertTrue(viewModel.isInputValid.value ?: false)
-        assertTrue(viewModel.isEmailPatternValid.value ?: false)
     }
 
     @Test

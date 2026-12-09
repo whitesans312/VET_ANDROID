@@ -65,14 +65,6 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
             binding.tvRegister.alpha = if (isValid) 1.0f else 0.5f
         }
 
-        viewModel.isEmailPatternValid.observe(viewLifecycleOwner) { isPatternValid ->
-            if (!isPatternValid) {
-                binding.tilEmail.error = "Correo electrónico no válido"
-            } else {
-                binding.tilEmail.error = null
-            }
-        }
-
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.events.collect(::handleEvent)
