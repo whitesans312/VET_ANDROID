@@ -6,13 +6,13 @@
     android:layout_height="match_parent"
     android:background="#101D2C">
 
-    <com.airbnb.lottie.LottieAnimationView
-        android:id="@+id/lottie_splash"
-        android:layout_width="180dp"
-        android:layout_height="180dp"
-        app:lottie_autoPlay="true"
-        app:lottie_fileName="fingerprint.json"
-        app:lottie_loop="true"
+    <ImageView
+        android:id="@+id/iv_splash_dog"
+        android:layout_width="200dp"
+        android:layout_height="200dp"
+        android:contentDescription="@string/dog_head_description"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_splash_dog"
         app:layout_constraintBottom_toTopOf="@id/tv_splash_title"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -23,15 +23,15 @@
         android:id="@+id/tv_splash_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="20dp"
         android:fontFamily="@font/fredoka_bold"
         android:text="DogApp"
         android:textColor="@android:color/white"
-        android:textSize="40sp"
+        android:textSize="42sp"
         android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/lottie_splash" />
+        app:layout_constraintTop_toBottomOf="@id/iv_splash_dog" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -1,5 +1,7 @@
 package com.example.dogapp.view.fragments
 
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
 import android.os.Bundle
 import android.view.View
 import androidx.fragment.app.Fragment
@@ -21,6 +23,8 @@ class SplashFragment : Fragment(R.layout.fragment_splash) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentSplashBinding.bind(view)
 
+        iniciarAnimacion()
+
         viewLifecycleOwner.lifecycleScope.launch {
             delay(5000L)
             if (isAdded) {
@@ -29,6 +33,17 @@ class SplashFragment : Fragment(R.layout.fragment_splash) {
                     navController.navigate(R.id.action_splashFragment_to_loginFragment)
                 }
             }
+        }
+    }
+
+    private fun iniciarAnimacion() {
+        val scaleX = PropertyValuesHolder.ofFloat(View.SCALE_X, 1.0f, 1.10f, 1.0f)
+        val scaleY = PropertyValuesHolder.ofFloat(View.SCALE_Y, 1.0f, 1.10f, 1.0f)
+
+        ObjectAnimator.ofPropertyValuesHolder(binding.ivSplashDog, scaleX, scaleY).apply {
+            duration = 1200L
+            repeatCount = ObjectAnimator.INFINITE
+            start()
         }
     }
 
