@@ -11,7 +11,6 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.dogapp.data.remote.model.RazaMascota
 import com.example.dogapp.repository.CitaRepository
 import kotlinx.coroutines.launch
-import com.example.dogapp.data.local.entity.CitaEntity
 import com.example.dogapp.model.Cita
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlin.math.sin

@@ -9,7 +9,6 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import com.example.dogapp.R
-import com.example.dogapp.data.local.database.DatabaseProvider
 import com.example.dogapp.data.remote.api.RetrofitClient
 import com.example.dogapp.repository.CitaRepository
 import com.example.dogapp.databinding.FragmentNuevaCitaBinding

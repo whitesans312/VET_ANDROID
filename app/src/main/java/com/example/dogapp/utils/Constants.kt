@@ -1,9 +1,6 @@
 package com.example.dogapp.utils
 
 object Constants {
-    // Base de datos local (Room)
-    const val DATABASE_NAME = "dogapp_database"
-
     // API externa (Dog CEO)
     const val BASE_URL = "https://dog.ceo/"
 

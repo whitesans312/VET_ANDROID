@@ -1,7 +1,5 @@
 package com.example.dogapp.repository
 
-import com.example.dogapp.data.local.dao.CitaDao
-import com.example.dogapp.data.local.entity.CitaEntity
 import com.example.dogapp.data.remote.api.DogCeoApi
 import com.example.dogapp.data.remote.model.RazaMascota
 import com.example.dogapp.model.Cita
@@ -17,16 +15,6 @@ class CitaRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
     private val dogCeoApi: DogCeoApi
 ) {
-    private var citaDaoTemporal: CitaDao? = null
-
-    // Constructor secundario temporal mientras Home/Nueva/Editar terminan de migrar de Room
-    constructor(citaDao: CitaDao, dogCeoApi: DogCeoApi) : this(
-        FirebaseFirestore.getInstance(),
-        dogCeoApi
-    ) {
-        this.citaDaoTemporal = citaDao
-    }
-
     // =========================================================================
     // HU 2.0 - LISTADO EN TIEMPO REAL DESDE CLOUD FIRESTORE (Medina Hernán)
     // =========================================================================
@@ -183,17 +171,4 @@ class CitaRepository @Inject constructor(
         return respuesta.body()?.message
             ?: throw Exception("La API no devolvió una imagen")
     }
-
-    // =========================================================================
-    // MÉTODOS TEMPORALES DE ROOM (Para no romper compilación de otras HU)
-    // =========================================================================
-
-    fun observarCita(id: Long): Flow<CitaEntity?> =
-        citaDaoTemporal!!.observarPorId(id)
-
-    suspend fun actualizarCita(cita: CitaEntity): Int =
-        citaDaoTemporal!!.actualizar(cita)
-
-    suspend fun insertarCita(cita: CitaEntity): Long =
-        citaDaoTemporal!!.insertar(cita)
 }
