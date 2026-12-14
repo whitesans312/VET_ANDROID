@@ -117,10 +117,24 @@ class CitaRepository @Inject constructor(
             .await()
     }
 
+    /**
+     * HU 5.0 - Actualiza solo los campos editables del documento existente.
+     *
+     * Se usa update() y no set(): conserva el turno y el síntoma, y falla si la cita ya
+     * fue eliminada en vez de volver a crearla.
+     */
     suspend fun actualizarCita(cita: Cita) {
         firestore.collection("citas")
             .document(cita.id)
-            .set(cita)
+            .update(
+                mapOf(
+                    "nombreMascota" to cita.nombreMascota,
+                    "raza" to cita.raza,
+                    "nombrePropietario" to cita.nombrePropietario,
+                    "telefono" to cita.telefono,
+                    "imagenUrl" to cita.imagenUrl
+                )
+            )
             .await()
     }
 

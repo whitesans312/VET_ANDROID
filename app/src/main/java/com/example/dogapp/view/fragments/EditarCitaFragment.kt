@@ -1,9 +1,11 @@
 package com.example.dogapp.view.fragments
 
+import android.graphics.Typeface
 import android.os.Bundle
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -15,6 +17,14 @@ import com.example.dogapp.model.Cita
 import com.example.dogapp.viewmodel.EditarCitaViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
+/**
+ * HU 5.0 - Ventana Editar Cita.
+ *
+ * - Flecha rosada: vuelve a HU 4.0 (Detalle), igual que el boton atras del telefono.
+ * - Campos precargados desde Firestore; el boton solo se activa con los 4 campos validos.
+ * - Al guardar, el ViewModel actualiza Firestore (y la imagen solo si cambio la raza)
+ *   y se navega a HU 2.0 (Home).
+ */
 @AndroidEntryPoint
 class EditarCitaFragment : Fragment(R.layout.fragment_editar_cita) {
 
@@ -29,8 +39,6 @@ class EditarCitaFragment : Fragment(R.layout.fragment_editar_cita) {
 
     private var citaOriginal: Cita? = null
     private var razasDisponibles: List<RazaMascota> = emptyList()
-    private var razaSeleccionada: RazaMascota? = null
-    private var imagenActual: String? = null
     private var datosPrecargados = false
 
     private val navegacion: DetalleCitaNavegacion?
@@ -38,7 +46,6 @@ class EditarCitaFragment : Fragment(R.layout.fragment_editar_cita) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-
         _binding = FragmentEditarCitaBinding.bind(view)
 
         configurarInterfaz()
@@ -55,65 +62,46 @@ class EditarCitaFragment : Fragment(R.layout.fragment_editar_cita) {
     }
 
     private fun configurarEventos() {
-        binding.btnVolverEditar.setOnClickListener {
-            volverAlHome()
-        }
+        binding.btnVolverEditar.setOnClickListener { volverAlDetalle() }
+        binding.btnEditarCita.setOnClickListener { guardarCambios() }
 
-        binding.etNombreMascota.doAfterTextChanged {
-            binding.tilNombreMascota.error = null
+        binding.etNombreMascota.doAfterTextChanged { texto ->
+            binding.tilNombreMascota.error =
+                if (texto.isNullOrBlank()) getString(R.string.editar_error_nombre) else null
             validarFormulario()
         }
 
-        binding.etPropietario.doAfterTextChanged {
-            binding.tilPropietario.error = null
+        binding.etPropietario.doAfterTextChanged { texto ->
+            binding.tilPropietario.error =
+                if (texto.isNullOrBlank()) getString(R.string.editar_error_propietario) else null
             validarFormulario()
         }
 
-        binding.etTelefono.doAfterTextChanged {
-            binding.tilTelefono.error = null
+        binding.etTelefono.doAfterTextChanged { texto ->
+            binding.tilTelefono.error =
+                if (texto.isNullOrBlank()) getString(R.string.editar_error_telefono) else null
             validarFormulario()
         }
 
         binding.actvRaza.doAfterTextChanged { texto ->
-            binding.tilRaza.error = null
-            val entrada = texto?.toString()?.trim().orEmpty()
-            val coincidencia = razasDisponibles.firstOrNull {
-                it.nombre.equals(entrada, ignoreCase = true)
-            }
-            if (coincidencia != null && coincidencia != razaSeleccionada) {
-                razaSeleccionada = coincidencia
-                viewModel.buscarImagenRaza(coincidencia)
-            } else if (coincidencia == null) {
-                razaSeleccionada = null
-            }
+            binding.tilRaza.error =
+                if (texto.isNullOrBlank()) getString(R.string.editar_error_raza) else null
             validarFormulario()
         }
 
-        binding.actvRaza.setOnItemClickListener { parent, _, position, _ ->
-            val nombreSeleccionado = parent.getItemAtPosition(position)?.toString()
-            razaSeleccionada = razasDisponibles.firstOrNull {
-                it.nombre.equals(nombreSeleccionado, ignoreCase = true)
+        binding.actvRaza.setOnFocusChangeListener { _, tieneFoco ->
+            val texto = binding.actvRaza.text?.toString()?.trim().orEmpty()
+            if (!tieneFoco && texto.isNotBlank() && !razaValida(texto)) {
+                binding.tilRaza.error = getString(R.string.editar_error_raza)
             }
-            binding.tilRaza.error = null
-            razaSeleccionada?.let { raza ->
-                viewModel.buscarImagenRaza(raza)
-            }
-            validarFormulario()
-        }
-
-        binding.btnEditarCita.setOnClickListener {
-            guardarCambios()
         }
     }
 
     private fun observarViewModel() {
         viewModel.cita.observe(viewLifecycleOwner) { cita ->
-            if (cita == null) {
-                return@observe
-            }
+            if (cita == null) return@observe
 
             citaOriginal = cita
-
             if (!datosPrecargados) {
                 precargarDatos(cita)
                 datosPrecargados = true
@@ -121,79 +109,37 @@ class EditarCitaFragment : Fragment(R.layout.fragment_editar_cita) {
         }
 
         viewModel.razas.observe(viewLifecycleOwner) { razas ->
-            razasDisponibles = razas
-            val nombres = razas.map { it.nombre }
-
+            razasDisponibles = razas.orEmpty()
             val adaptador = ArrayAdapter(
                 requireContext(),
                 android.R.layout.simple_dropdown_item_1line,
-                nombres
+                razasDisponibles.map { it.nombre }
             )
-
             binding.actvRaza.setAdapter(adaptador)
-
-            val razaActual = citaOriginal?.raza
-
-            if (razaActual != null) {
-                razaSeleccionada = razas.firstOrNull {
-                    it.nombre.equals(razaActual, ignoreCase = true)
-                }
-
-                if (razaSeleccionada != null) {
-                    binding.actvRaza.setText(
-                        razaSeleccionada?.nombre,
-                        false
-                    )
-                }
-
-                validarFormulario()
-            }
-        }
-
-        viewModel.imagenUrl.observe(viewLifecycleOwner) { url ->
-            if (!url.isNullOrBlank()) {
-                imagenActual = url
-
-                Glide.with(this)
-                    .load(url)
-                    .placeholder(R.drawable.ic_dog_head)
-                    .error(R.drawable.ic_dog_head)
-                    .centerCrop()
-                    .into(binding.ivRazaEditar)
-            }
+            validarFormulario()
         }
 
         viewModel.guardado.observe(viewLifecycleOwner) { resultado ->
             if (resultado == true) {
-                Toast.makeText(
-                    requireContext(),
-                    R.string.editar_exito,
-                    Toast.LENGTH_SHORT
-                ).show()
-
+                Toast.makeText(requireContext(), R.string.editar_exito, Toast.LENGTH_SHORT).show()
                 volverAlHome()
             }
         }
 
         viewModel.error.observe(viewLifecycleOwner) { mensaje ->
             if (!mensaje.isNullOrBlank()) {
-                Toast.makeText(
-                    requireContext(),
-                    mensaje,
-                    Toast.LENGTH_LONG
-                ).show()
+                Toast.makeText(requireContext(), mensaje, Toast.LENGTH_LONG).show()
+                viewModel.limpiarResultado()
+                validarFormulario()
             }
         }
     }
 
     private fun precargarDatos(cita: Cita) {
         binding.etNombreMascota.setText(cita.nombreMascota)
+        binding.actvRaza.setText(cita.raza, false)
         binding.etPropietario.setText(cita.nombrePropietario)
         binding.etTelefono.setText(cita.telefono)
-
-        binding.actvRaza.setText(cita.raza, false)
-
-        imagenActual = cita.imagenUrl
 
         if (cita.imagenUrl.isNotBlank()) {
             Glide.with(this)
@@ -207,86 +153,69 @@ class EditarCitaFragment : Fragment(R.layout.fragment_editar_cita) {
         validarFormulario()
     }
 
+    /** Habilitado: fondo rosado y texto blanco bold. Deshabilitado: fondo claro y texto normal. */
     private fun actualizarEstadoBoton(habilitado: Boolean) {
         binding.btnEditarCita.isEnabled = habilitado
         val colorFondo = if (habilitado) R.color.editar_rosa else R.color.editar_rosa_deshabilitado
+        val colorTexto = if (habilitado) R.color.white else R.color.editar_rosa
         binding.btnEditarCita.backgroundTintList =
-            androidx.core.content.ContextCompat.getColorStateList(requireContext(), colorFondo)
-        binding.btnEditarCita.setTextColor(
-            androidx.core.content.ContextCompat.getColor(requireContext(), R.color.blanco)
+            ContextCompat.getColorStateList(requireContext(), colorFondo)
+        binding.btnEditarCita.setTextColor(ContextCompat.getColor(requireContext(), colorTexto))
+        binding.btnEditarCita.setTypeface(
+            null,
+            if (habilitado) Typeface.BOLD else Typeface.NORMAL
         )
-        binding.btnEditarCita.setTypeface(null, android.graphics.Typeface.BOLD)
+    }
+
+    /** La raza es valida si no cambio o si es una de las razas de Dog CEO. */
+    private fun razaValida(texto: String): Boolean {
+        val razaActual = citaOriginal?.raza.orEmpty()
+        return texto.equals(razaActual, ignoreCase = true) ||
+            razasDisponibles.any { it.nombre.equals(texto, ignoreCase = true) }
     }
 
     private fun validarFormulario() {
-        val original = citaOriginal
-
         val nombre = binding.etNombreMascota.text?.toString()?.trim().orEmpty()
+        val raza = binding.actvRaza.text?.toString()?.trim().orEmpty()
         val propietario = binding.etPropietario.text?.toString()?.trim().orEmpty()
         val telefono = binding.etTelefono.text?.toString()?.trim().orEmpty()
-        val razaTexto = binding.actvRaza.text?.toString()?.trim().orEmpty()
 
-        val camposDiligenciados =
+        val camposValidos =
             nombre.isNotBlank() && nombre.length <= 15 &&
-                    razaTexto.isNotBlank() &&
-                    propietario.isNotBlank() && propietario.length <= 30 &&
-                    telefono.isNotBlank() && telefono.length <= 10 && telefono.all { it.isDigit() }
+                raza.isNotBlank() && razaValida(raza) &&
+                propietario.isNotBlank() && propietario.length <= 30 &&
+                telefono.isNotBlank() && telefono.length <= 10 && telefono.all { it.isDigit() }
 
-        val hayCambios = original != null && (
-                nombre != original.nombreMascota.trim() ||
-                        !razaTexto.equals(original.raza.trim(), ignoreCase = true) ||
-                        propietario != original.nombrePropietario.trim() ||
-                        telefono != original.telefono.trim()
-                )
-
-        actualizarEstadoBoton(camposDiligenciados && hayCambios)
+        actualizarEstadoBoton(camposValidos && citaOriginal != null)
     }
 
     private fun guardarCambios() {
         val cita = citaOriginal ?: return
 
-        val nombre = binding.etNombreMascota.text?.toString()?.trim().orEmpty()
-        val propietario = binding.etPropietario.text?.toString()?.trim().orEmpty()
-        val telefono = binding.etTelefono.text?.toString()?.trim().orEmpty()
-        val razaNombre = razaSeleccionada?.nombre
-            ?: binding.actvRaza.text?.toString()?.trim().orEmpty()
-
-        if (nombre.isBlank()) {
-            binding.tilNombreMascota.error = getString(R.string.editar_error_nombre)
-            return
-        }
-
-        if (razaNombre.isBlank()) {
-            binding.tilRaza.error = getString(R.string.editar_error_raza)
-            return
-        }
-
-        if (propietario.isBlank()) {
-            binding.tilPropietario.error = getString(R.string.editar_error_propietario)
-            return
-        }
-
-        if (telefono.isBlank() || telefono.length > 10 || !telefono.all { it.isDigit() }) {
-            binding.tilTelefono.error = getString(R.string.editar_error_telefono)
-            return
-        }
-
-        val citaActualizada = cita.copy(
-            nombreMascota = nombre,
-            raza = razaNombre,
-            nombrePropietario = propietario,
-            telefono = telefono,
-            imagenUrl = imagenActual ?: cita.imagenUrl
-        )
+        val razaEscrita = binding.actvRaza.text?.toString()?.trim().orEmpty()
+        val razaNombre = razasDisponibles
+            .firstOrNull { it.nombre.equals(razaEscrita, ignoreCase = true) }
+            ?.nombre
+            ?: razaEscrita
 
         binding.btnEditarCita.isEnabled = false
 
-        viewModel.actualizarCita(citaActualizada)
+        viewModel.guardarCambios(
+            original = cita,
+            nombreMascota = binding.etNombreMascota.text?.toString()?.trim().orEmpty(),
+            raza = razaNombre,
+            nombrePropietario = binding.etPropietario.text?.toString()?.trim().orEmpty(),
+            telefono = binding.etTelefono.text?.toString()?.trim().orEmpty()
+        )
+    }
+
+    /** Igual que el boton atras del sistema: regresa a HU 4.0 (Detalle). */
+    private fun volverAlDetalle() {
+        requireActivity().onBackPressedDispatcher.onBackPressed()
     }
 
     private fun volverAlHome() {
-        navegacion?.volverAlHome()
-            ?: parentFragmentManager.popBackStack()
+        navegacion?.volverAlHome() ?: parentFragmentManager.popBackStack()
     }
 
     override fun onDestroyView() {
